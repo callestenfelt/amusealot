@@ -40,7 +40,8 @@ All three layers are **live in production** (Turnstile enabled 2026-05-20; keys 
 - VPS: `root@77.42.40.207`, SSH key: `~/.ssh/id_ed25519`
 - Scripts live at `/opt/musemaniac/scripts/` on the VPS
 - Deploy: run the PowerShell scp commands (no deploy.sh — no WSL on this machine)
-- Cron: `0 7 * * 3` (every Wednesday 7AM) runs `cron_newsletter.sh` which calls `run_newsletter.sh --apply`
+- Cron: `0 7 * * 3` (every Wednesday 7AM) runs `cron_newsletter.sh` which calls `run_newsletter.sh --apply`. It is the only active musemaniac cron job.
+- The old RSS article pipeline (`ingest_rss_content.py`, `validate_rss_feeds.py`, the `musemaniac-webhook` on port 5679, and the two n8n workflows) was **retired 2026-10-13**. It had been dead since February. See `legacy/rss-pipeline/README.md`, and don't revive it as-is: it writes to the live table 745.
 - Logs: two files per day, both useful:
   - `/opt/musemaniac/logs/newsletter_YYYY-MM-DD.log` (underscore) — written by `cron_newsletter.sh` via shell redirect; only the cron path writes here
   - `/opt/musemaniac/logs/newsletter-YYYY-MM-DD.log` (hyphen) — written by `run_newsletter.sh` via `tee -a`; both cron and manual runs write here

@@ -1,0 +1,12 @@
+[Unit]
+Description=Musemaniac Webhook Server
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/musemaniac/scripts/webhook_server.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

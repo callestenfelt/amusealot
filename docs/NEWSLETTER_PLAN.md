@@ -258,6 +258,8 @@ Step 4: GENERATE (later)
 
 The current RSS content pipeline (234 feeds, 2,092 articles in Baserow table 746) is **not producing content relevant enough** for a museum tech newsletter. Most feeds are general museum news/events, not tech/digital content.
 
+> **2026-10-13:** that pipeline was retired from the VPS. It had failed on every run since 2026-02-08. The scripts are recorded in `legacy/rss-pipeline/`, which explains why they shouldn't be revived as-is.
+
 **Status:** Researching alternative content sources manually. Options being explored:
 - Curated tech-focused museum blogs and feeds
 - IIIF community channels
