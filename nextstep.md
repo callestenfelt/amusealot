@@ -3,7 +3,7 @@
 # Venv review fixes + resource sampler — tested 2026-12-18, waiting on the owner
 
 Branch: `feature/newsletter-resource-monitor` (on top of `fix/venv-python`; neither pushed). Needs: review →
-push → ff-merge (owner's OK), then install the sampler + cron line (owner's OK).
+push → ff-merge (owner's OK), (sampler + cron already installed on the VPS).
 
 - Review-fixed `run_newsletter.sh` (5a61ee4) is deployed on the VPS (previous copy
   `/root/run_newsletter.sh.bak-23bc9b9`). Dry run 2026-12-18 passed: exit 0, venv python, 55 "Would send",
@@ -13,8 +13,10 @@ push → ff-merge (owner's OK), then install the sampler + cron line (owner's OK
   RSS (stage 3); subscriber 37 MiB; Ordfnatt flat at 158 MiB = 79% of its 200 MiB limit; Baserow 1630 MiB
   working set = 80% of 2 GiB (cgroup usage incl. cache ~1.95 GiB); no OOM kills, no restarts.
   A dry run skips the Baserow writes and the real send, so only the Wednesday runs give the real picture.
-- Not done: copy `scripts/monitor_newsletter_resources.py` to `/opt/musemaniac/scripts/` and add the cron
-  line from CLAUDE.md ("Resource monitoring") to root's crontab.
+- Sampler INSTALLED 2026-12-18 (owner OK): script in `/opt/musemaniac/scripts/`, cron line from CLAUDE.md in
+  root's crontab (backup `/root/crontab.bak-20261218`). First real recording: Wed 2026-12-23, results in
+  `/opt/musemaniac/monitoring/2026-12-23T0655*/summary.txt`. Compare 2–3 Wednesdays, plus one hand-run
+  during ordinary Ordfnatt play (`--wait-minutes 60`), before deciding Ordfnatt's limit.
 
 # Security: Flask/Werkzeug fix and a venv — DONE ON THE VPS 2026-12-18 (branch merge left)
 

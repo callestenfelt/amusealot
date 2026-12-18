@@ -297,6 +297,7 @@ def run(args):
     prev_proc_ticks = {}            # pid -> ticks, for the newsletter tree
     prev_cg = {}                    # group -> (cpu_usec, monotonic)
     prev_t = time.monotonic()
+    first = True                    # first sample: deltas span ~0 s, CPU is noise
     docker_state = {}               # name -> last inspect result
     last_docker = 0.0
     note = ""
@@ -330,7 +331,7 @@ def run(args):
             h = host_snapshot()
             dt_ticks = h["cpu_total"] - prev_host["cpu_total"]
             busy = dt_ticks - (h["cpu_idle"] - prev_host["cpu_idle"])
-            cpu_pct = round(100 * busy / dt_ticks, 1) if dt_ticks > 0 else 0.0
+            cpu_pct = round(100 * busy / dt_ticks, 1) if dt_ticks > 0 and not first else ""
             sin = max(h["pswpin"] - prev_host["pswpin"], 0)
             sout = max(h["pswpout"] - prev_host["pswpout"], 0)
             prev_host = h
@@ -341,7 +342,8 @@ def run(args):
             if stats["host_min"] is None or h["mem_available_kb"] < stats["host_min"]["mem_available_kb"]:
                 stats["host_min"] = {"mem_available_kb": h["mem_available_kb"], "time": iso(t),
                                      "phase": phase, "stage": stage, "swap_used_kb": h["swap_used_kb"]}
-            if stats["host_cpu_peak"] is None or cpu_pct > stats["host_cpu_peak"]["cpu_pct"]:
+            if cpu_pct != "" and (stats["host_cpu_peak"] is None
+                                  or cpu_pct > stats["host_cpu_peak"]["cpu_pct"]):
                 stats["host_cpu_peak"] = {"cpu_pct": cpu_pct, "time": iso(t), "phase": phase,
                                           "stage": stage}
 
@@ -356,7 +358,7 @@ def run(args):
             if tree:
                 rows.append({"group": "newsletter", "procs": len(tree),
                              "rss_kb": sum(procs[p][2] for p in tree),
-                             "cpu_pct": round(100 * dticks / CLK_TCK / elapsed, 1)})
+                             "cpu_pct": "" if first else round(100 * dticks / CLK_TCK / elapsed, 1)})
 
             # --- cgroups: subscriber service + containers
             if loop_t - last_docker >= args.docker_interval:
@@ -397,6 +399,7 @@ def run(args):
                 first_oom.setdefault(g, snap["oom_kill"])
                 stats["oom_kill_delta"][g] = snap["oom_kill"] - first_oom[g]
                 rows.append({"group": g, **snap, "cpu_pct": cpu})
+            first = False
 
             for r in rows:
                 r.update({"time": iso(t), "phase": phase, "stage": stage})
