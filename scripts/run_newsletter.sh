@@ -28,6 +28,11 @@ if [[ -f "$ENV_FILE" ]]; then
     set +o allexport
 fi
 
+# Python: the project venv (/opt/musemaniac/venv, pinned from requirements.txt)
+# when it exists, else the system python3 (local runs).
+VENV_PYTHON="$(dirname "$SCRIPT_DIR")/venv/bin/python"
+if [[ -x "$VENV_PYTHON" ]]; then PYTHON="$VENV_PYTHON"; else PYTHON=python3; fi
+
 # Log files — pruned to the last 30 days below (they contain per-recipient
 # lines; addresses are masked in the scripts, but bounded retention is the
 # real PII guarantee). Covers both this script's hyphen logs and
@@ -39,6 +44,7 @@ LOG_FILE="$LOG_DIR/newsletter-$(date '+%Y-%m-%d').log"
 
 # Tee all output to the log file
 exec > >(tee -a "$LOG_FILE") 2>&1
+echo "Python: $PYTHON"
 
 # On failure: send admin notification with the log tail
 _on_failure() {
@@ -48,7 +54,7 @@ _on_failure() {
     # failure may not have hit the file yet. Give it a moment before reading.
     sleep 2
     tail=$(tail -30 "$LOG_FILE" 2>/dev/null || echo "(log unavailable)")
-    python3 "$SCRIPT_DIR/notify_admin.py" \
+    "$PYTHON" "$SCRIPT_DIR/notify_admin.py" \
         --status failure \
         --message "Pipeline failed (exit $exit_code) at $(date '+%Y-%m-%d %H:%M:%S')
 
@@ -93,39 +99,39 @@ echo "========================================"
 # send succeeds — see the --commit-seen call below step 7)
 echo ""
 echo "[1/8] Collecting GitHub activity..."
-python3 "$SCRIPT_DIR/collect_github_activity.py" --days 8 $APPLY_FLAG
+"$PYTHON" "$SCRIPT_DIR/collect_github_activity.py" --days 8 $APPLY_FLAG
 
 # Step 2: Enrich events
 echo ""
 echo "[2/8] Enriching GitHub events..."
-python3 "$SCRIPT_DIR/enrich_github_activity.py"
+"$PYTHON" "$SCRIPT_DIR/enrich_github_activity.py"
 
 # Step 3: Collect news articles
 echo ""
 echo "[3/8] Collecting news articles..."
-python3 "$SCRIPT_DIR/collect_news.py" $APPLY_FLAG
+"$PYTHON" "$SCRIPT_DIR/collect_news.py" $APPLY_FLAG
 
 # Step 4: Score news articles
 echo ""
 echo "[4/8] Scoring news articles..."
-python3 "$SCRIPT_DIR/score_news.py" $APPLY_FLAG
+"$PYTHON" "$SCRIPT_DIR/score_news.py" $APPLY_FLAG
 
 # Step 5: Score GitHub content with LLM
 echo ""
 echo "[5/8] Scoring GitHub content..."
-python3 "$SCRIPT_DIR/score_newsletter_content.py"
+"$PYTHON" "$SCRIPT_DIR/score_newsletter_content.py"
 
 # Step 6: Generate HTML (without --apply it writes test filenames and skips
 # latest_news.json + Baserow edition registration)
 echo ""
 echo "[6/8] Generating newsletter..."
-python3 "$SCRIPT_DIR/generate_newsletter.py" $APPLY_FLAG
+"$PYTHON" "$SCRIPT_DIR/generate_newsletter.py" $APPLY_FLAG
 
 # Step 7: Send — always the file step 6 just generated (dry runs would
 # otherwise glob last week's dated edition, or fail on an empty editions/)
 echo ""
 echo "[7/8] Sending newsletter..."
-python3 "$SCRIPT_DIR/send_newsletter.py" --input "$EMAIL_FILE" $APPLY_FLAG $FORCE_FLAG
+"$PYTHON" "$SCRIPT_DIR/send_newsletter.py" --input "$EMAIL_FILE" $APPLY_FLAG $FORCE_FLAG
 
 # The edition is sent — NOW commit the GitHub seen-events cache (pending file
 # written by step 1). Committing any earlier would burn the collected events
@@ -134,13 +140,13 @@ python3 "$SCRIPT_DIR/send_newsletter.py" --input "$EMAIL_FILE" $APPLY_FLAG $FORC
 if [[ -n "$APPLY_FLAG" ]]; then
     echo ""
     echo "Committing GitHub seen-events cache..."
-    python3 "$SCRIPT_DIR/collect_github_activity.py" --commit-seen
+    "$PYTHON" "$SCRIPT_DIR/collect_github_activity.py" --commit-seen
 fi
 
 # Step 8: Send confirmation reminders to pending subscribers
 echo ""
 echo "[8/8] Sending confirmation reminders..."
-python3 "$SCRIPT_DIR/send_reminders.py" $APPLY_FLAG
+"$PYTHON" "$SCRIPT_DIR/send_reminders.py" $APPLY_FLAG
 
 # Clear "What's new" after a real send so it doesn't repeat next week
 if [[ -n "$APPLY_FLAG" ]]; then
@@ -164,7 +170,7 @@ if [[ -n "$APPLY_FLAG" ]]; then
     # a run that actually SENT successfully.
     SENT_COUNT=$(grep -o 'sent=[0-9]*' "$EMAIL_FILE.sent" 2>/dev/null | tail -1 | cut -d= -f2 || true)
     SENT_COUNT="${SENT_COUNT:-0}"
-    python3 "$SCRIPT_DIR/notify_admin.py" \
+    "$PYTHON" "$SCRIPT_DIR/notify_admin.py" \
         --status success \
         --message "Newsletter sent on $(date '+%Y-%m-%d %H:%M:%S') — ${SENT_COUNT} email(s) sent.
 
