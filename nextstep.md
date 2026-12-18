@@ -44,7 +44,7 @@ Left:
 1. Push / review / ff-merge `fix/venv-python` (it is already deployed, so master should catch up).
    Master's 37c0f4d (requirements.txt) + 36dd57f were pushed 2026-12-18.
 2. Optional: after Wednesday's send, check the log's first line says `Python: /opt/musemaniac/venv/bin/python`.
-3. Later, separate: run the app as a non-root user.
+3. ~~Run the app as a non-root user~~ DONE 2026-12-18: user `musemaniac` + hardened unit (see CLAUDE.md Infrastructure). Remaining, separate: the newsletter cron still runs as root.
 
 # Redesign 2026-08-28 — site + newsletter — LIVE
 
