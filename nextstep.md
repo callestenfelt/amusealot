@@ -1,50 +1,27 @@
 # Next steps
 
-# Venv review fixes + resource sampler — tested 2026-12-18, waiting on the owner
+# Security + monitoring work 2026-12-18 — ALL DONE, merged, pushed, live
 
-Branch: `feature/newsletter-resource-monitor` (on top of `fix/venv-python`; neither pushed). Needs: review →
-push → ff-merge (owner's OK), (sampler + cron already installed on the VPS).
+Everything below is on master/origin and identical on the VPS (checked 2026-12-18).
+- **Flask/Werkzeug fix:** venv `/opt/musemaniac/venv` from pinned `requirements.txt` (Flask 3.1.3, Werkzeug
+  3.1.9). The subscriber service and `run_newsletter.sh` use it; a missing/broken venv fails the pipeline
+  loudly (failure email), never silently falls back to system python3. `deploy.sh` syncs requirements.
+  Dry run on the venv passed (exit 0, "Would send" only). Backups on the VPS: `/root/*.bak-*`.
+- **Subscriber app runs as non-root** user `musemaniac` with systemd hardening (exposure 4.3 OK); world-
+  writable `templates/`, `templates/web/`, `static/` set to 755. Details in CLAUDE.md "Infrastructure".
+- **Resource sampler** `scripts/monitor_newsletter_resources.py`, own cron line `55 6 * * 3` (CLAUDE.md
+  "Resource monitoring"). Dry-run baseline: host MemAvailable ≥1623 MiB, no swap activity, newsletter peak
+  109 MiB, Ordfnatt flat 158 MiB = 79% of its 200 MiB limit, Baserow ~1.6 GiB = 80% of 2 GiB.
 
-- Review-fixed `run_newsletter.sh` (5a61ee4) is deployed on the VPS (previous copy
-  `/root/run_newsletter.sh.bak-23bc9b9`). Dry run 2026-12-18 passed: exit 0, venv python, 55 "Would send",
-  no edition/marker written, 0 reminders.
-- Sampler test against that dry run (pre-fix copy, since deleted), 12:47–12:59 UTC: lowest MemAvailable
-  1623 MiB (stage 3, collecting news), no swap activity, host CPU peak 13.5%; newsletter tree peak 109 MiB
-  RSS (stage 3); subscriber 37 MiB; Ordfnatt flat at 158 MiB = 79% of its 200 MiB limit; Baserow 1630 MiB
-  working set = 80% of 2 GiB (cgroup usage incl. cache ~1.95 GiB); no OOM kills, no restarts.
-  A dry run skips the Baserow writes and the real send, so only the Wednesday runs give the real picture.
-- Sampler INSTALLED 2026-12-18 (owner OK): script in `/opt/musemaniac/scripts/`, cron line from CLAUDE.md in
-  root's crontab (backup `/root/crontab.bak-20261218`). First real recording: Wed 2026-12-23, results in
-  `/opt/musemaniac/monitoring/2026-12-23T0655*/summary.txt`. Compare 2–3 Wednesdays, plus one hand-run
-  during ordinary Ordfnatt play (`--wait-minutes 60`), before deciding Ordfnatt's limit.
-
-# Security: Flask/Werkzeug fix and a venv — DONE ON THE VPS 2026-12-18 (branch merge left)
-
-Approved 2026-12-18 (cross-project routine: `~/.claude/notes/security-routine.md`). The live subscriber app
-had Flask 3.1.2 / Werkzeug 3.1.5 (advisories; fixed in 3.1.3 / 3.1.9) from system-wide pip.
-
-Done 2026-12-18:
-- `python3.10-venv` installed; venv `/opt/musemaniac/venv` built from `requirements.txt` (copied to
-  `/opt/musemaniac/requirements.txt`). All scripts import cleanly with the venv's python.
-- systemd `musemaniac-subscriber`: `ExecStart=/opt/musemaniac/venv/bin/python ...` (old unit at
-  `/root/musemaniac-subscriber.service.bak-20261218`). Restarted; running process is the venv python with
-  Flask 3.1.3 / Werkzeug 3.1.9; `/`, `/about`, `/archive`, `/privacy`, `/sources` answer 200, the form on `/`
-  renders with its bot fields (`/subscribe` is POST-only, so a GET 404 is normal); journal clean.
-- `run_newsletter.sh` (branch `fix/venv-python`, 23bc9b9, deployed by scp; old copy at
-  `/root/run_newsletter.sh.bak-20261218`) runs every step with the venv python when it exists and logs
-  `Python: ...`. Full dry run on the VPS (no `--apply`) passed end to end on the venv: exit 0, "Would send"
-  only, no edition/.sent marker written. So the Wednesday 2026-12-23 cron is already checked.
-- System-wide pip still has the old Flask/Werkzeug. The service and the cron path no longer use them, but a manual
-  `python3 scripts/…` on the VPS would; CLAUDE.md now says to use the venv's python for manual runs.
-- Code review fixes (same branch): a missing/broken venv on the VPS now fails the pipeline loudly (failure email)
-  instead of falling back to system python3; the failure email falls back to system python3 if the venv's fails;
-  `deploy.sh` syncs `requirements.txt` into the venv. NOT yet deployed: the VPS runs 23bc9b9's version.
-
-Left:
-1. Push / review / ff-merge `fix/venv-python` (it is already deployed, so master should catch up).
-   Master's 37c0f4d (requirements.txt) + 36dd57f were pushed 2026-12-18.
-2. Optional: after Wednesday's send, check the log's first line says `Python: /opt/musemaniac/venv/bin/python`.
-3. ~~Run the app as a non-root user~~ DONE 2026-12-18: user `musemaniac` + hardened unit (see CLAUDE.md Infrastructure). Remaining, separate: the newsletter cron still runs as root.
+Open:
+1. **Wed 2026-12-23 after ~07:45 UTC:** confirm the success email; check the day's hyphen log starts with
+   `Python: /opt/musemaniac/venv/bin/python`; read `/opt/musemaniac/monitoring/2026-12-23T0655*/summary.txt`.
+2. **Ordfnatt memory limit:** decide after 2–3 Wednesday summaries plus one hand-run during real play
+   (`nice -n 19 /usr/bin/python3 /opt/musemaniac/scripts/monitor_newsletter_resources.py --wait-minutes 180`;
+   ask the owner when people usually play).
+3. Optional: one real signup to confirm the subscribe POST (Baserow write + Resend) works as `musemaniac`
+   (watch `journalctl -u musemaniac-subscriber`).
+4. Later, larger: run the newsletter cron as non-root too (it writes state files, editions, logs).
 
 # Redesign 2026-08-28 — site + newsletter — LIVE
 
