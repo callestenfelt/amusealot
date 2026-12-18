@@ -1,5 +1,26 @@
 # Next steps
 
+# HANDOFF 2026-12-18 ~12:55 UTC — two things running on the VPS, check their results
+
+Branch: `feature/newsletter-resource-monitor` (rebased on `fix/venv-python`; neither pushed; both need
+review → push → ff-merge, ask the owner first).
+
+1. **Dry run of the review-fixed `run_newsletter.sh`** (5a61ee4, deployed by scp; previous copy at
+   `/root/run_newsletter.sh.bak-23bc9b9`). Started ~12:24 UTC, no `--apply`. Results in `/tmp/dryrun-venv2.out`
+   on the VPS. Pass = first line `Python: /opt/musemaniac/venv/bin/python`, no FATAL/Traceback, "Would send to"
+   lines only, no `scripts/editions/*2026-12-18*` file, ends "Pipeline complete".
+   Check: `ssh root@77.42.40.207 'pgrep -af run_newsletter.sh; grep -cE "FATAL|Traceback" /tmp/dryrun-venv2.out; grep -c "Would send to" /tmp/dryrun-venv2.out; tail -3 /tmp/dryrun-venv2.out; ls /opt/musemaniac/scripts/editions | grep 2026-12-18'`
+2. **Resource sampler test** (`scripts/monitor_newsletter_resources.py`, spec in CLAUDE.md "Resource
+   monitoring"). A test copy in `/tmp/montest/` is following that dry run and writes
+   `/tmp/montest/out/2026-12-18T124703/summary.txt` ~60 s after it ends. NOTE: that test copy predates two
+   fixes now in the branch (first sample's phase label; stage when started mid-run), so its first rows say
+   `before` / empty stage. Early readings: Ordfnatt ~158 MiB working set of its 200 MiB limit (81%) before
+   the newsletter touched anything; Baserow cgroup ~1.95 GiB of 2 GiB (≈1.6 GiB without file cache); host
+   MemAvailable ~1.7 GiB, swap ~23 MiB used, no swap activity.
+   Next: read the summary, sanity-check it, then ask the owner to (a) install the real script in
+   `/opt/musemaniac/scripts/` and (b) add the cron line from CLAUDE.md to root's crontab (not done yet).
+   Afterwards `rm -rf /tmp/montest`.
+
 # Security: Flask/Werkzeug fix and a venv — DONE ON THE VPS 2026-12-18 (branch merge left)
 
 Approved 2026-12-18 (cross-project routine: `~/.claude/notes/security-routine.md`). The live subscriber app
