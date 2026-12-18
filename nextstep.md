@@ -1,5 +1,24 @@
 # Next steps
 
+# Security: Flask/Werkzeug fix and a venv — APPROVED 2026-12-18, NOT DONE
+
+The owner approved all of this on 2026-12-18 (cross-project routine: `~/.claude/notes/security-routine.md`).
+Found: the live subscriber app (`musemaniac-subscriber`, Werkzeug server on 127.0.0.1:5680 behind Caddy,
+**runs as root**) uses system-wide pip packages with advisories: Flask 3.1.2 (fix 3.1.3), Werkzeug 3.1.5
+(fix 3.1.9). `requirements.txt` (commit 37c0f4d) pins audit-clean versions (`pipx run pip-audit -r requirements.txt`).
+
+Steps:
+1. Push 37c0f4d (public repo; requirements.txt only).
+2. On the VPS: `python3 -m venv /opt/musemaniac/venv`, install `requirements.txt` into it, and check every
+   script imports (`subscriber_app.py`, the collectors, `cron_newsletter.sh`'s chain) with the venv's python.
+3. Point the systemd unit's `ExecStart` and the cron newsletter scripts at `/opt/musemaniac/venv/bin/python`
+   (keep a copy of the old unit), `daemon-reload`, restart, then check https://amusealot.com and its subscribe
+   page answer (don't submit the form) and `journalctl -u musemaniac-subscriber` is clean.
+4. **Before the next send, Wednesday 2026-12-23 07:00:** confirm the cron path uses the venv without sending
+   (dry run / import check only; never send or `--apply` without the owner's OK).
+5. Later, separate: run the app as a non-root user.
+Update `~/.claude/notes/projects.md` (amusealot row) when done.
+
 # Redesign 2026-08-28 — site + newsletter — LIVE
 
 The "Placard / Rammetto One" redesign (design canvas:
