@@ -1,23 +1,28 @@
 # Next steps
 
-# Security: Flask/Werkzeug fix and a venv — APPROVED 2026-12-18, NOT DONE
+# Security: Flask/Werkzeug fix and a venv — DONE ON THE VPS 2026-12-18 (git push/merge left)
 
-The owner approved all of this on 2026-12-18 (cross-project routine: `~/.claude/notes/security-routine.md`).
-Found: the live subscriber app (`musemaniac-subscriber`, Werkzeug server on 127.0.0.1:5680 behind Caddy,
-**runs as root**) uses system-wide pip packages with advisories: Flask 3.1.2 (fix 3.1.3), Werkzeug 3.1.5
-(fix 3.1.9). `requirements.txt` (commit 37c0f4d) pins audit-clean versions (`pipx run pip-audit -r requirements.txt`).
+Approved 2026-12-18 (cross-project routine: `~/.claude/notes/security-routine.md`). The live subscriber app
+had Flask 3.1.2 / Werkzeug 3.1.5 (advisories; fixed in 3.1.3 / 3.1.9) from system-wide pip.
 
-Steps:
-1. Push 37c0f4d (public repo; requirements.txt only).
-2. On the VPS: `python3 -m venv /opt/musemaniac/venv`, install `requirements.txt` into it, and check every
-   script imports (`subscriber_app.py`, the collectors, `cron_newsletter.sh`'s chain) with the venv's python.
-3. Point the systemd unit's `ExecStart` and the cron newsletter scripts at `/opt/musemaniac/venv/bin/python`
-   (keep a copy of the old unit), `daemon-reload`, restart, then check https://amusealot.com and its subscribe
-   page answer (don't submit the form) and `journalctl -u musemaniac-subscriber` is clean.
-4. **Before the next send, Wednesday 2026-12-23 07:00:** confirm the cron path uses the venv without sending
-   (dry run / import check only; never send or `--apply` without the owner's OK).
-5. Later, separate: run the app as a non-root user.
-Update `~/.claude/notes/projects.md` (amusealot row) when done.
+Done 2026-12-18:
+- `python3.10-venv` installed; venv `/opt/musemaniac/venv` built from `requirements.txt` (copied to
+  `/opt/musemaniac/requirements.txt`). All scripts import cleanly with the venv's python.
+- systemd `musemaniac-subscriber`: `ExecStart=/opt/musemaniac/venv/bin/python ...` (old unit at
+  `/root/musemaniac-subscriber.service.bak-20261218`). Restarted; running process is the venv python with
+  Flask 3.1.3 / Werkzeug 3.1.9; `/`, `/about`, `/archive`, `/privacy`, `/sources` answer 200, the form on `/`
+  renders with its bot fields (`/subscribe` is POST-only, so a GET 404 is normal); journal clean.
+- `run_newsletter.sh` (branch `fix/venv-python`, 23bc9b9, deployed by scp; old copy at
+  `/root/run_newsletter.sh.bak-20261218`) runs every step with the venv python when it exists and logs
+  `Python: ...`. Full dry run on the VPS (no `--apply`) passed end to end on the venv: exit 0, "Would send"
+  only, no edition/.sent marker written. So the Wednesday 2026-12-23 cron is already checked.
+- System-wide pip still has the old Flask/Werkzeug, but nothing uses them any more.
+
+Left:
+1. `git push` master (37c0f4d requirements.txt + 36dd57f) and push / review / ff-merge `fix/venv-python`
+   (it is already deployed, so master should catch up).
+2. Optional: after Wednesday's send, check the log's first line says `Python: /opt/musemaniac/venv/bin/python`.
+3. Later, separate: run the app as a non-root user.
 
 # Redesign 2026-08-28 — site + newsletter — LIVE
 
