@@ -1,6 +1,6 @@
 # Next steps
 
-# Security: Flask/Werkzeug fix and a venv — DONE ON THE VPS 2026-12-18 (git push/merge left)
+# Security: Flask/Werkzeug fix and a venv — DONE ON THE VPS 2026-12-18 (branch merge left)
 
 Approved 2026-12-18 (cross-project routine: `~/.claude/notes/security-routine.md`). The live subscriber app
 had Flask 3.1.2 / Werkzeug 3.1.5 (advisories; fixed in 3.1.3 / 3.1.9) from system-wide pip.
@@ -19,8 +19,8 @@ Done 2026-12-18:
 - System-wide pip still has the old Flask/Werkzeug, but nothing uses them any more.
 
 Left:
-1. `git push` master (37c0f4d requirements.txt + 36dd57f) and push / review / ff-merge `fix/venv-python`
-   (it is already deployed, so master should catch up).
+1. Push / review / ff-merge `fix/venv-python` (it is already deployed, so master should catch up).
+   Master's 37c0f4d (requirements.txt) + 36dd57f were pushed 2026-12-18.
 2. Optional: after Wednesday's send, check the log's first line says `Python: /opt/musemaniac/venv/bin/python`.
 3. Later, separate: run the app as a non-root user.
 
