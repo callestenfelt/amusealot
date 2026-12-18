@@ -28,10 +28,20 @@ if [[ -f "$ENV_FILE" ]]; then
     set +o allexport
 fi
 
-# Python: the project venv (/opt/musemaniac/venv, pinned from requirements.txt)
-# when it exists, else the system python3 (local runs).
-VENV_PYTHON="$(dirname "$SCRIPT_DIR")/venv/bin/python"
-if [[ -x "$VENV_PYTHON" ]]; then PYTHON="$VENV_PYTHON"; else PYTHON=python3; fi
+# Python: the project venv (/opt/musemaniac/venv, pinned from requirements.txt).
+# On the VPS a missing or broken venv is fatal (checked below, after the ERR
+# trap, so it sends the failure email): silently falling back to the system
+# python3 would run the send on old, unaudited packages. Elsewhere (local runs
+# with no venv dir) the system python3 is used.
+PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
+VENV_PYTHON="$PROJECT_DIR/venv/bin/python"
+if [[ -x "$VENV_PYTHON" ]]; then
+    PYTHON="$VENV_PYTHON"
+elif [[ -d "$PROJECT_DIR/venv" || "$PROJECT_DIR" == /opt/musemaniac ]]; then
+    PYTHON=""
+else
+    PYTHON=python3
+fi
 
 # Log files — pruned to the last 30 days below (they contain per-recipient
 # lines; addresses are masked in the scripts, but bounded retention is the
@@ -44,7 +54,7 @@ LOG_FILE="$LOG_DIR/newsletter-$(date '+%Y-%m-%d').log"
 
 # Tee all output to the log file
 exec > >(tee -a "$LOG_FILE") 2>&1
-echo "Python: $PYTHON"
+echo "Python: ${PYTHON:-(venv missing: $VENV_PYTHON)}"
 
 # On failure: send admin notification with the log tail
 _on_failure() {
@@ -54,13 +64,22 @@ _on_failure() {
     # failure may not have hit the file yet. Give it a moment before reading.
     sleep 2
     tail=$(tail -30 "$LOG_FILE" 2>/dev/null || echo "(log unavailable)")
-    "$PYTHON" "$SCRIPT_DIR/notify_admin.py" \
-        --status failure \
-        --message "Pipeline failed (exit $exit_code) at $(date '+%Y-%m-%d %H:%M:%S')
+    local msg="Pipeline failed (exit $exit_code) at $(date '+%Y-%m-%d %H:%M:%S')
 
-$tail" || true
+$tail"
+    # Fall back to the system python3 (notify_admin.py needs only requests):
+    # a broken venv must not also silence the email about its own failure.
+    { [[ -n "$PYTHON" ]] && "$PYTHON" "$SCRIPT_DIR/notify_admin.py" --status failure --message "$msg"; } \
+        || python3 "$SCRIPT_DIR/notify_admin.py" --status failure --message "$msg" \
+        || true
 }
 trap _on_failure ERR
+
+if [[ -z "$PYTHON" ]]; then
+    echo "FATAL: $VENV_PYTHON is missing or not executable; refusing to run on the system python3."
+    echo "Rebuild: python3 -m venv $PROJECT_DIR/venv && $PROJECT_DIR/venv/bin/pip install -r $PROJECT_DIR/requirements.txt"
+    false
+fi
 
 # Only --apply and --force are meaningful pass-throughs, and each script gets
 # only the flag(s) it understands — forwarding "$@" verbatim would make e.g.

@@ -41,6 +41,7 @@ All three layers are **live in production** (Turnstile enabled 2026-05-20; keys 
 - VPS: `root@77.42.40.207`, SSH key: `~/.ssh/id_ed25519`
 - Scripts live at `/opt/musemaniac/scripts/` on the VPS
 - Deploy: run the PowerShell scp commands (no deploy.sh — no WSL on this machine)
+- Python on the VPS: venv `/opt/musemaniac/venv`, built from `requirements.txt` (pinned; audit with `pipx run pip-audit -r requirements.txt`). The systemd unit and `run_newsletter.sh` use it; a missing/broken venv makes the pipeline fail loudly instead of falling back to the system python3 (which still holds old, unaudited packages). For manual runs on the VPS use `/opt/musemaniac/venv/bin/python scripts/…`, not `python3`. After changing `requirements.txt`, sync it: `deploy.sh` does this, or scp the file to `/opt/musemaniac/` and run `/opt/musemaniac/venv/bin/pip install -r /opt/musemaniac/requirements.txt`.
 - Cron: `0 7 * * 3` (every Wednesday 7AM) runs `cron_newsletter.sh` which calls `run_newsletter.sh --apply`
 - Logs: two files per day, both useful:
   - `/opt/musemaniac/logs/newsletter_YYYY-MM-DD.log` (underscore) — written by `cron_newsletter.sh` via shell redirect; only the cron path writes here

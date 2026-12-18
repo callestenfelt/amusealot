@@ -21,6 +21,12 @@ scp -i "$SSH_KEY" "$SCRIPT_DIR"/*.sh "$HOST:$REMOTE/scripts/"
 scp -i "$SSH_KEY" -r "$SCRIPT_DIR/templates" "$HOST:$REMOTE/scripts/"
 scp -i "$SSH_KEY" -r "$SCRIPT_DIR/static" "$HOST:$REMOTE/scripts/"
 
+# Sync Python packages into the venv the service and cron use
+# (/opt/musemaniac/venv; pinned in requirements.txt). Without this a version
+# bump passes pip-audit locally but never reaches production.
+scp -i "$SSH_KEY" "$(dirname "$SCRIPT_DIR")/requirements.txt" "$HOST:$REMOTE/requirements.txt"
+ssh -i "$SSH_KEY" "$HOST" "$REMOTE/venv/bin/pip install -q -r $REMOTE/requirements.txt && echo 'Venv packages synced'"
+
 # Strip Windows line endings from all shell scripts
 ssh -i "$SSH_KEY" "$HOST" "sed -i 's/\r//' $REMOTE/scripts/*.sh && echo 'Line endings fixed'"
 

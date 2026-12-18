@@ -16,7 +16,11 @@ Done 2026-12-18:
   `/root/run_newsletter.sh.bak-20261218`) runs every step with the venv python when it exists and logs
   `Python: ...`. Full dry run on the VPS (no `--apply`) passed end to end on the venv: exit 0, "Would send"
   only, no edition/.sent marker written. So the Wednesday 2026-12-23 cron is already checked.
-- System-wide pip still has the old Flask/Werkzeug, but nothing uses them any more.
+- System-wide pip still has the old Flask/Werkzeug. The service and the cron path no longer use them, but a manual
+  `python3 scripts/…` on the VPS would; CLAUDE.md now says to use the venv's python for manual runs.
+- Code review fixes (same branch): a missing/broken venv on the VPS now fails the pipeline loudly (failure email)
+  instead of falling back to system python3; the failure email falls back to system python3 if the venv's fails;
+  `deploy.sh` syncs `requirements.txt` into the venv. NOT yet deployed: the VPS runs 23bc9b9's version.
 
 Left:
 1. Push / review / ff-merge `fix/venv-python` (it is already deployed, so master should catch up).
